@@ -1,114 +1,108 @@
-# Análise de Cancelamento de Clientes (Churn)
+# Análise de cancelamento de clientes (churn)
 
-Projeto que fiz no curso Jornada Python (Hashtag Treinamentos). O objetivo é entender por que os clientes de uma empresa cancelam o serviço e, a partir dos dados, apontar o que ela pode fazer pra reduzir isso.
+Este projeto analisa o cancelamento de clientes em uma base didática, como exercício do curso Jornada Python, da Hashtag Treinamentos. O objetivo é identificar fatores associados ao cancelamento e sugerir ações que possam ser testadas para reduzir a taxa de churn.
 
 ## Contexto
 
-A empresa tem mais de 800 mil clientes e a maior parte da base já está inativa. A pergunta do case é: quais fatores estão ligados ao cancelamento e quais ações teriam mais efeito?
+O enunciado apresenta o caso de uma empresa fictícia com mais de 800 mil clientes. O arquivo CSV deste repositório contém uma amostra didática com 50.000 registros. Após a remoção dos registros com valores ausentes, a análise considera 49.996 clientes.
 
-## Estrutura do repositório
+## Arquivos
 
-- `inicial.ipynb`: notebook com toda a análise
-- `cancelamentos.csv`: base de dados com 50.000 clientes
+- `inicial.ipynb`: notebook com o tratamento dos dados, a análise e os gráficos.
+- `cancelamentos.csv`: base de dados usada no notebook.
+
+## Como executar
+
+Instale as dependências:
+
+```bash
+python -m pip install pandas plotly notebook
+```
+
+Na pasta do projeto, abra o notebook com:
+
+```bash
+jupyter notebook inicial.ipynb
+```
 
 ## Dados
 
-Cada linha é um cliente. A variável alvo é `cancelou` (1 = cancelou, 0 = continua ativo).
+Cada linha representa um cliente. A variável-alvo é `cancelou`: `1` indica cancelamento e `0` indica cliente ativo.
 
 | Coluna | Tipo | Descrição |
 |---|---|---|
-| `CustomerID` | identificador | Removida da análise, não carrega informação |
-| `idade` | numérica | De 18 a 65 anos |
-| `sexo` | categórica | Male / Female |
-| `tempo_como_cliente` | numérica | Meses como cliente (1 a 60) |
-| `frequencia_uso` | numérica | Frequência de uso do serviço (1 a 30) |
-| `ligacoes_callcenter` | numérica | Ligações ao call center (0 a 10) |
-| `dias_atraso` | numérica | Dias de atraso em pagamentos (0 a 30) |
-| `assinatura` | categórica | Basic / Standard / Premium |
-| `duracao_contrato` | categórica | Monthly / Quarterly / Annual |
-| `total_gasto` | numérica | Total gasto (100 a 1.000) |
-| `meses_ultima_interacao` | numérica | Meses desde a última interação (1 a 30) |
-| `cancelou` | binária | Variável alvo |
+| `CustomerID` | Identificador | Código do cliente; removido da análise. |
+| `idade` | Numérica | Idade, de 18 a 65 anos. |
+| `sexo` | Categórica | Valores originais: `Male` e `Female`. |
+| `tempo_como_cliente` | Numérica | Tempo como cliente, de 1 a 60 meses. |
+| `frequencia_uso` | Numérica | Frequência de uso, de 1 a 30. |
+| `ligacoes_callcenter` | Numérica | Número de ligações ao call center, de 0 a 10. |
+| `dias_atraso` | Numérica | Dias de atraso no pagamento, de 0 a 30. |
+| `assinatura` | Categórica | Planos: `Basic`, `Standard` e `Premium`. |
+| `duracao_contrato` | Categórica | Contratos: `Monthly`, `Quarterly` e `Annual`. |
+| `total_gasto` | Numérica | Valor total registrado, de 100 a 1.000. |
+| `meses_ultima_interacao` | Numérica | Meses desde a última interação, de 1 a 30. |
+| `cancelou` | Binária | Variável-alvo: `1` para cancelamento e `0` para cliente ativo. |
 
-## Stack
-
-Python, Pandas (tratamento e filtros), Plotly Express (visualização) e Jupyter Notebook.
+Os nomes em inglês nas colunas categóricas são mantidos como aparecem no CSV.
 
 ## Metodologia
 
-### 1. Carga e tratamento
+### Carregamento e tratamento
 
-Li o CSV com `pd.read_csv` e removi o `CustomerID`. Pelo `info()` vi que os tipos estavam coerentes e que só 5 linhas tinham valores nulos (3 em `sexo` e 2 em `tempo_como_cliente`). Como é menos de 0,01% da base, usei `dropna()` em vez de imputar, sem perda relevante de informação.
+O notebook lê o CSV com `pd.read_csv` e remove `CustomerID`, que é apenas um identificador. A base contém cinco valores ausentes: três em `sexo` e dois em `tempo_como_cliente`. Eles estão distribuídos em quatro registros. Como isso representa menos de 0,01% das 50.000 linhas, o notebook remove esses registros com `dropna()` em vez de preencher os valores ausentes.
 
-### 2. Visão geral do churn
+### Taxa geral de cancelamento
 
-```python
-tabela["cancelou"].value_counts(normalize=True)
-```
+Após o tratamento, 56,8% dos clientes da amostra cancelaram o serviço.
 
-Cerca de **56,8%** dos clientes cancelaram, então o problema é grande e não está concentrado em poucos casos.
+### Análise exploratória
 
-### 3. Análise univariada
+O notebook cria histogramas para comparar as variáveis com o cancelamento. Essa análise mostra associações, mas não permite concluir que uma variável cause o cancelamento.
 
-Pra cada coluna, gerei um histograma com `cancelou` como cor, pra ver em que faixa de valores o cancelamento aumenta.
+### Filtros de risco
 
-```python
-for coluna in tabela.columns:
-    grafico = px.histogram(tabela, x=coluna, color="cancelou", text_auto=True)
-    grafico.show()
-```
+Em seguida, o notebook remove, em sequência, os clientes com contrato mensal, mais de quatro ligações ao call center e mais de 20 dias de atraso. A base restante tem 26.267 registros e taxa de cancelamento de 18,4%. Esse resultado descreve o grupo que permaneceu após os filtros; não mede o efeito de uma intervenção.
 
-### 4. Filtragem iterativa dos grupos de risco
+## Resultados observados
 
-Em vez de olhar só os gráficos, fui removendo os grupos em que o cancelamento já era quase total e reanalisei o que sobrava. A lógica é descobrir quais fatores continuam relevantes depois de tirar os mais óbvios.
+### Grupos com maior taxa de cancelamento
 
-```python
-tabela = tabela[tabela["duracao_contrato"] != "Monthly"]
-tabela = tabela[tabela["ligacoes_callcenter"] <= 4]
-tabela = tabela[tabela["dias_atraso"] <= 20]
-```
+- **Duração do contrato:** 100% dos clientes com contrato mensal cancelaram. Nos contratos trimestrais e anuais, a taxa ficou perto de 46%.
+- **Ligações ao call center:** a taxa foi de 30% entre clientes com zero a duas ligações, 41% com três, 59% com quatro, 94% com cinco e 100% com seis ou mais.
+- **Dias de atraso:** a taxa ficou perto de 46% até 20 dias de atraso e chegou a 100% acima desse limite.
+- **Total gasto:** todos os clientes com gasto abaixo de 500 cancelaram na amostra.
+- **Idade:** a taxa de cancelamento diminui até os 50 anos; entre clientes acima de 50, chegou a 100% na amostra.
 
-Depois desses três filtros, o churn da base restante caiu de 56,8% pra **18,4%**.
+### Outros fatores associados
 
-## Resultados
+- **Tempo desde a última interação:** acima de 15 meses, a taxa subiu de aproximadamente 50% para 66%.
+- **Sexo:** a taxa foi de 67% entre mulheres e 49% entre homens. A análise não explica essa diferença.
+- **Frequência de uso e tempo como cliente:** apresentaram diferenças menores.
+- **Plano de assinatura:** os três planos tiveram taxas próximas, entre 56% e 58%.
 
-### Fatores com maior impacto
+### Base após os filtros
 
-- **Contrato mensal:** 100% de cancelamento. Trimestral e anual ficam perto de 46%.
-- **Ligações ao call center:** o churn cresce rápido com o número de ligações: 30% (0 a 2), 41% (3), 59% (4), 94% (5) e 100% (6 ou mais). O cliente que liga muito provavelmente tem um problema que não está sendo resolvido.
-- **Dias de atraso:** até 20 dias o churn é estável (~46%). Acima disso, 100%.
-- **Total gasto:** abaixo de 500, 100% de cancelamento. Sugere que o cliente não percebe valor no que paga.
-- **Idade:** o churn diminui com a idade até os 50 anos e vai a 100% depois disso.
+Na base filtrada, o cancelamento foi de 14% entre clientes com zero a duas ligações ao call center, 22% entre os que fizeram três ligações e 38% entre os que fizeram quatro. Para clientes sem interação há mais de 15 meses, a taxa foi de 27%, em comparação com 13% nos demais. A taxa foi de 27% entre mulheres e 13% entre homens.
 
-### Fatores secundários
+Na mesma base filtrada, os grupos com gasto abaixo de 500 ou idade acima de 50 anos continuaram com 100% de cancelamento. Se esses grupos forem retirados da análise, a taxa no grupo restante fica em aproximadamente 4,8%. Esse valor é um cenário descritivo, não uma previsão do efeito de uma ação sobre esses clientes.
 
-- **Meses desde a última interação:** acima de 15 meses o churn sobe de ~50% pra ~66%.
-- **Sexo:** mulheres cancelam 67% e homens 49%. A diferença é grande, mas os dados não explicam o motivo.
+## Ações a testar
 
-### Fatores com pouco efeito
-
-`frequencia_uso` e `tempo_como_cliente` têm efeito pequeno (quem usa pouco e quem é cliente novo cancela um pouco mais). `assinatura` não mostrou diferença relevante entre os planos.
-
-### O que sobra depois dos filtros
-
-Na base filtrada (18,4% de churn), `total_gasto < 500` e `idade > 50` continuam em 100% de cancelamento, e são os maiores grupos de risco que restam. Estimo que atuando nesses dois, o churn cairia de 18,4% pra cerca de 4,8%. `ligacoes_callcenter` ainda pesa (14% com 0 a 2 ligações, 22% com 3 e 38% com 4), e passar de 15 meses sem interação dobra o churn (13% pra 27%). A diferença entre sexos também se mantém (27% mulheres e 13% homens).
-
-## Ações sugeridas
-
-1. Dar desconto pra migrar clientes do contrato mensal pro trimestral ou anual.
-2. Tratar a 3ª ligação ao call center como alerta e escalar o atendimento.
-3. Renegociar atrasos por volta de 15 dias, antes de chegar no limite de 20.
-4. Criar pacotes de upgrade pra clientes que gastam pouco.
-5. Pesquisar por que o serviço não retém clientes acima de 50 anos e avaliar um plano pra essa faixa.
-6. Rodar campanha de reengajamento pra quem passa de 6 meses sem interação.
-7. Investigar a diferença entre sexos antes de qualquer ação.
+1. Testar incentivos para clientes com contrato mensal migrarem para planos trimestrais ou anuais.
+2. Avaliar a terceira ligação ao call center como sinal para revisar ou escalar o atendimento.
+3. Oferecer renegociação antes de o atraso ultrapassar 20 dias.
+4. Testar ofertas para clientes com gasto abaixo de 500 e medir se elas aumentam a retenção.
+5. Investigar as necessidades de clientes acima de 50 anos antes de criar uma oferta específica.
+6. Testar campanhas de reengajamento antes de o tempo sem interação ultrapassar 15 meses; seis meses pode ser um ponto inicial para o teste.
+7. Investigar a diferença observada entre os grupos por sexo antes de adotar ações segmentadas.
 
 ## Limitações
 
-- A análise é descritiva e mostra correlação, não causa. Os filtros e as ações são hipóteses a validar, idealmente com testes A/B.
-- As colunas foram avaliadas uma a uma. Não testei interações entre variáveis (por exemplo, se o efeito do call center muda por faixa de idade).
-- A estimativa de 4,8% é aproximada, feita sobre a base filtrada, e não vem de um modelo.
-- Vários limiares dão exatamente 100% de cancelamento, o que é incomum em dados reais. Provavelmente a base é simplificada pra fins didáticos.
+- A análise é descritiva. Ela identifica associações, não causas; as ações sugeridas precisam ser avaliadas com experimentos, como testes A/B.
+- As variáveis foram analisadas principalmente uma a uma. Interações entre elas não foram testadas.
+- A taxa de 4,8% descreve o grupo restante após a exclusão de dois grupos de risco. Não estima o resultado de uma intervenção.
+- Vários segmentos apresentam 100% de cancelamento. Esse padrão pode refletir uma base simplificada para fins didáticos e deve ser validado antes de orientar decisões reais.
 
 ## Autor
 
